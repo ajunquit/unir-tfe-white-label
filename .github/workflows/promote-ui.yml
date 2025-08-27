@@ -1,0 +1,70 @@
+name: promote-ui
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Destino"
+        type: choice
+        required: true
+        options: [Development, Staging, Production]
+        default: Development
+      ui_ref:
+        description: "Ref/branch/tag del UI a construir"
+        required: true
+        default: main
+      release_tag:
+        description: "Tag/Release/Versión del white-label (opcional)"
+        required: false
+      dispatch_to_ui:
+        description: "¿Disparar pipeline del UI?"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-${{ inputs.environment }}
+  cancel-in-progress: true
+
+jobs:
+  approval:
+    runs-on: ubuntu-latest
+    environment:
+      name: Promote-${{ inputs.environment }}          # configura revisores en Settings > Environments
+      url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: echo "Esperando aprobación…"
+
+  dispatch:
+    needs: approval
+    if: ${{ inputs.dispatch_to_ui == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read manifest
+        id: mf
+        run: |
+          echo "MF_ENV_APP=$(yq -r '.environments[\"${{ inputs.environment }}\"].azure_webapp_name' manifest.yaml)" >> $GITHUB_ENV
+          echo "MF_UI_REPO=$(yq -r '.ui.repo' manifest.yaml)" >> $GITHUB_ENV
+        shell: bash
+
+      - name: Repository Dispatch -> UI
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.UI_REPO_PAT }}   # PAT con scope: repo
+          repository: ${{ env.MF_UI_REPO }}
+          event-type: trigger-white-label-pipeline
+          client-payload: >-
+            {
+              "environment": "${{ inputs.environment }}",
+              "azure_webapp_name": "${{ env.MF_ENV_APP }}",
+              "ref": "${{ inputs.ui_ref }}",
+              "release_tag": "${{ inputs.release_tag }}",
+              "manifest_url": "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/manifest.yaml",
+              "requested_by": "${{ github.actor }}"
+            }
