@@ -1,0 +1,43 @@
+app: unir-tfe
+default_env: Development
+release: 0.0.1
+
+ui:
+  repo: ajunquit/unir-tfe-ui
+  workflow: ci-default
+  ref: main
+  commit: 87fa18704e630a84a17153830e8dfb4322d31cb0
+
+orchestrator:
+  repo: ajunquit/unir-tfe-orchestrator
+  commit: 3924130c4fd33a12f3a40d1d30ca3d54a5628249
+
+environments:
+  Development:
+    azure_webapp_name: webapp-tfe-unir-dev
+  Staging:
+    azure_webapp_name: webapp-tfe-unir-stg
+  Production:
+    azure_webapp_name: webapp-tfe-unir-prod
+
+modules:
+  - name: Addition
+    package: UNIR.TFE.Polyrepo.Addition.Module
+    version: 0.0.45     
+  - name: Subtraction
+    package: UNIR.TFE.Polyrepo.Subtraction.Module
+    version: 0.0.3
+  - name: Multiplication
+    package: UNIR.TFE.Polyrepo.Multiplication.Module
+    version: 0.0.2
+  - name: Division
+    package: UNIR.TFE.Polyrepo.Division.Module
+    version: 0.0.2
+    
+common-packages:
+  - name: Shared
+    package: UNIR.TFE.Polyrepo.Shared
+    version: 0.0.19
+    
+
+
