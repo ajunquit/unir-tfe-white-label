@@ -7,7 +7,7 @@ on:
         description: "Destino"
         type: choice
         required: true
-        options: [Development, Staging, Production]
+        options: [Development, QA, Staging, Production]
         default: Development
       ui_ref:
         description: "Ref/branch/tag del UI a construir"
